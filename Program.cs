@@ -1,15 +1,31 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 using System.Text;
 using WebApp.GeneralServices;
+using WebApp.Middlewares;
 using WebApp.Repository.Implementation;
 using WebApp.Repository.Interface;
 using WebApp.Services.Implementation;
 using WebApp.Services.Interface;
+using Serilog;
+
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+// Configure Serilog
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .WriteTo.File("Logs/log-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+
 
 // Add services to the container.
 
@@ -73,7 +89,14 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+
 app.UseAuthorization();
+
+app.UseMiddleware<RateLimitingMiddleware>();
+
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
+app.UseMiddleware<MiddlewareTwoTest>();
 
 app.MapControllers();
 
